@@ -1,6 +1,6 @@
 """Solo PostgreSQL local: ejecutar tras welcome-fixture.sql, propuesta SQL y welcome-delay.sql."""
 import subprocess,time
-base=['docker','--host=unix:///var/run/docker.sock','exec','-i','ciclik-welcome-test','psql','-U','postgres','-d','ciclik_test_v2','-v','ON_ERROR_STOP=1','-At']
+base=['docker','--host=unix:///var/run/docker.sock','exec','-i','ciclik-welcome-test','psql','-U','postgres','-d','ciclik_test_v3','-v','ON_ERROR_STOP=1','-At']
 first=subprocess.Popen(base,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
 first.stdin.write("begin; select pg_advisory_xact_lock(hashtextextended('ciclik_wallet:00000000-0000-0000-0000-000000000003',0)); insert into public.ciclik_transactions(user_id,amount,description) values('00000000-0000-0000-0000-000000000003',-15,'market_purchase'); select pg_sleep(2); commit;\n")
 first.stdin.close();first.stdin=None

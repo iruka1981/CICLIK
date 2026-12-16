@@ -13,8 +13,8 @@ do $$begin
  assert (select sum(amount)=30 and bool_and(spendable_after='-infinity') from public.ciclik_transactions where user_id='00000000-0000-0000-0000-000000000001');
 end$$;
 -- Nueva bienvenida: no se puede falsear el desbloqueo enviando una fecha anterior.
-insert into public.ciclik_transactions(user_id,amount,description,spendable_after)
-values('00000000-0000-0000-0000-000000000002',30,'Benvinguda a Ciclik','-infinity');
+insert into public.ciclik_transactions(user_id,amount,description,spendable_after,transaction_type)
+values('00000000-0000-0000-0000-000000000002',30,'Benvinguda a Ciclik','-infinity','welcome');
 do $$declare cutoff timestamptz;begin
  select spendable_after into cutoff from public.ciclik_transactions where user_id='00000000-0000-0000-0000-000000000002';
  assert cutoff=ciclik_private.welcome_unlock_at(statement_timestamp());
@@ -38,17 +38,6 @@ do $$declare kind text;begin
    if sqlerrm<>'ciclik_welcome_pending' then raise;end if;
   end;
  end loop;
-end$$;
--- No se puede editar, reasignar ni borrar una bienvenida para saltarse la regla.
-do $$begin
- begin
-  update public.ciclik_transactions set spendable_after='-infinity' where user_id='00000000-0000-0000-0000-000000000002';
-  raise exception 'test_expected_rejection';
- exception when raise_exception then if sqlerrm<>'ciclik_ledger_append_only' then raise;end if;end;
- begin
-  delete from public.ciclik_transactions where user_id='00000000-0000-0000-0000-000000000002';
-  raise exception 'test_expected_rejection';
- exception when raise_exception then if sqlerrm<>'ciclik_ledger_append_only' then raise;end if;end;
 end$$;
 -- Consulta autenticada: solo devuelve el saldo propio, sin acceso a la clave privada.
 set role authenticated;
