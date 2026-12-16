@@ -1518,7 +1518,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
   <div class="walletIntro"><button class="dashBack" type="button" onclick="mostrarVistaDashboard('home')" data-dash-ca="← Torna" data-dash-es="← Volver">← Torna</button><h2>El meu Ciclik</h2><h2 class="dashViewTitle dashCircularTitle" data-dash-ca="Fes circular" data-dash-es="Haz circular">Fes circular</h2><h2 class="dashViewTitle dashWalletTitle" data-dash-ca="El meu moneder" data-dash-es="Mi monedero">El meu moneder</h2><p>El teu moneder, dins del cercle.</p><a id="createProfileLink" class="outline" href="#memberProfileSection" onclick="obrirPerfilMembre(event)">CREAR PERFIL</a></div>
   <div class="card" id="walletDetails">
   <div class="profileTop walletBalanceTop">
-    <div class="balance"><small>EL TEU MONEDER</small><span class="dashBalanceLabel" data-dash-ca="Saldo actual" data-dash-es="Saldo actual">Saldo actual</span><strong class="dashBalanceLine"><span id="balance">0</span><svg class="dashLeaf" viewBox="0 0 24 30" aria-hidden="true"><path d="M5 29C7 20 11 12 19 3" fill="none"/><path d="M10 17C3 16 2 9 3 6c6 1 9 5 7 11z"/><path d="M14 11c4 1 8 3 8 9-6 0-9-4-8-9z"/></svg></strong><span class="dashWalletUnit">Cicliks</span></div>
+    <div class="balance"><small>EL TEU MONEDER</small><span class="dashBalanceLabel" data-dash-ca="Saldo actual" data-dash-es="Saldo actual">Saldo actual</span><strong class="dashBalanceLine"><span id="balance">0</span><svg class="dashLeaf" viewBox="0 0 24 30" aria-hidden="true"><path d="M5 29C7 20 11 12 19 3" fill="none"/><path d="M10 17C3 16 2 9 3 6c6 1 9 5 7 11z"/><path d="M14 11c4 1 8 3 8 9-6 0-9-4-8-9z"/></svg></strong><span class="dashWalletUnit">Cicliks</span><p id="welcomeAvailability" role="status" aria-live="polite" hidden></p></div>
    </div>
    <div class="dashWalletRows">
     <button class="dashRow" type="button" onclick="obrirMovimentsMembre()">
@@ -1712,7 +1712,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
     </div>
    </article>
    <h3 class="proposalMonthHeading">NOVEMBRE</h3>
-   <article class="proposalCardV2 proposalCardMakeup" data-proposal-category="workshops" data-event-status="open">
+   <article class="proposalCardV2 proposalCardMakeup" data-proposal-category="workshops" data-event-end-date="2026-11-21" data-event-status="open">
     <div class="proposalMediaV2" style="background-image:url('TALLER%20AUTOMAQUILLATGE.png')" role="img" aria-label="Pinzells i productes de maquillatge"></div>
     <div class="proposalMainV2">
      <span class="proposalTag">TALLER</span>
@@ -2285,6 +2285,7 @@ setLanguage = function(lang){
   if(typeof translatePhysicalConversion==="function")translatePhysicalConversion();
   if(typeof renderClothesItemValues==="function")renderClothesItemValues();
   if(typeof translateMemberQr==="function")translateMemberQr(lang);
+  if(typeof renderWelcomeAvailability==="function")renderWelcomeAvailability();
 };
 
 fixLang(localStorage.getItem("ciclikLang") || "ca");
@@ -2358,20 +2359,32 @@ function mostrarPerfilMembre(scroll=true){
 function actualitzarEstatsEsdevenimentsCiclik(){
   const lang=(document.documentElement.lang||"ca").toLowerCase();
   const es=lang.startsWith("es");
-  const today=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const datePart=type=>parts.find(part=>part.type===type).value;
+  const today=`${datePart("year")}-${datePart("month")}-${datePart("day")}`;
   document.querySelectorAll("#tallers [data-event-status]").forEach(card=>{
-    const endDate=card.dataset.eventEndDate;
+    const endDate=card.dataset.eventEndDate||card.querySelector("time[datetime]")?.getAttribute("datetime")?.slice(0,10);
     const ended=Boolean(endDate&&today>endDate);
     const status=ended?"ended":card.dataset.eventStatus;
     const button=card.querySelector(".proposalCta");
     if(!button)return;
-    if(status==="ended")button.textContent=es?"FINALIZADO":"FINALITZAT";
+    if(status==="ended"){
+      button.textContent=es?"FINALIZADO":"FINALITZAT";
+      button.removeAttribute("href");
+      button.setAttribute("aria-disabled","true");
+      button.classList.add("proposalCtaEnded");
+      if(button.tagName==="BUTTON")button.disabled=true;
+    }
     else if(status==="sold-out")button.textContent=es?"PLAZAS AGOTADAS":"PLACES EXHAURIDES";
     else if(status==="upcoming")button.textContent=es?"PRÓXIMAMENTE":"PROPERAMENT";
     else if(status==="open")button.textContent=es?"INSCRÍBETE":"INSCRIU-TE";
   });
 }
 document.addEventListener("DOMContentLoaded",actualitzarEstatsEsdevenimentsCiclik);
+// Recheck after midnight and when returning to a tab left open overnight.
+setInterval(actualitzarEstatsEsdevenimentsCiclik,60000);
+window.addEventListener("pageshow",actualitzarEstatsEsdevenimentsCiclik);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)actualitzarEstatsEsdevenimentsCiclik();});
 function filtrarPropostesCiclik(category){
   const filters=document.querySelectorAll("#tallers [data-proposal-filter]");
   const cards=document.querySelectorAll("#tallers [data-proposal-category]");
@@ -2556,16 +2569,49 @@ async function cerrarSesion(event){
   });
 }
 
+let ciclikWelcomeState=null;
+let ciclikBalanceRequest=0;
+function renderWelcomeAvailability(){
+  const notice=document.getElementById("welcomeAvailability");
+  if(!notice)return;
+  const es=document.documentElement.lang==="es";
+  notice.hidden=!ciclikWelcomeState;
+  if(!ciclikWelcomeState){notice.textContent="";return;}
+  if(ciclikWelcomeState.unverified){
+    notice.textContent=es?"No se ha podido verificar el saldo disponible. Actualiza el monedero antes de operar.":"No s'ha pogut verificar el saldo disponible. Actualitza el moneder abans d'operar.";
+    return;
+  }
+  const {available,locked,unlocksAt}=ciclikWelcomeState;
+  const availableText=es?`Disponible: ${available} Cicliks.`:`Disponible: ${available} Cicliks.`;
+  if(!locked){notice.textContent=availableText;return;}
+  const date=new Intl.DateTimeFormat(es?"es-ES":"ca-ES",{timeZone:"Europe/Madrid",day:"numeric",month:"long",year:"numeric",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date(unlocksAt));
+  notice.textContent=availableText+" "+(es
+    ?`${locked} Cicliks de bienvenida pendientes. Podrás utilizarlos desde el ${date} (hora de Madrid).`
+    :`${locked} Cicliks de benvinguda pendents. Els podràs utilitzar a partir del ${date} (hora de Madrid).`);
+}
 async function carregarSaldoCiclik(userId){
-  const {data,error}=await supabaseClient
-    .from("ciclik_balances")
-    .select("balance")
-    .eq("user_id",userId)
-    .maybeSingle();
-  const saldo=Number(error ? 0 : data?.balance ?? 0);
+  const request=++ciclikBalanceRequest;
+  ciclikWelcomeState=null;renderWelcomeAvailability();
+  const {data,error}=await supabaseClient.from("ciclik_balances").select("balance").eq("user_id",userId).maybeSingle();
+  if(request!==ciclikBalanceRequest)return;
+  const saldo=Number(error?0:data?.balance??0);
   const saldoVisible=Number.isFinite(saldo)?String(saldo):"0";
   document.getElementById("balance").textContent=saldoVisible;
   document.getElementById("personalBalance").textContent=saldoVisible;
+  try{
+    const {data:summary,error:summaryError}=await supabaseClient.rpc("ciclik_my_spendable_balance");
+    if(request!==ciclikBalanceRequest)return;
+    if(summaryError)throw summaryError;
+    const row=Array.isArray(summary)?summary[0]:summary;
+    const available=Number(row?.available_balance),locked=Number(row?.locked_balance);
+    if(!row||row.available_balance==null||row.locked_balance==null||!Number.isFinite(available)||!Number.isFinite(locked)||available<0||locked<0||
+       (locked>0&&(!row.next_available_at||!Number.isFinite(Date.parse(row.next_available_at)))))throw new Error("Invalid wallet summary");
+    ciclikWelcomeState={available,locked,unlocksAt:row.next_available_at};
+  }catch(error){
+    if(request!==ciclikBalanceRequest)return;
+    ciclikWelcomeState={unverified:true};
+  }
+  renderWelcomeAvailability();
 }
 
 let ciclikPersonalQrCode=null;
@@ -3103,7 +3149,7 @@ async function carregarMovimentsAdministracio(){
       catch(error){adminMovementError=adminMovementError?`${adminMovementError} ${es?"No se pudieron cargar los detalles de ropa.":"No s'han pogut carregar els detalls de roba."}`:(es?"No se pudieron cargar los detalles de ropa.":"No s'han pogut carregar els detalls de roba.")}
     }
   }catch(error){
-    adminMovementError=es?`Error al cargar movimientos: ${error.message||error}`:`Error en carregar moviments: ${error.message||error}`;
+    adminMovementError=es?`Error al cargar movimientos: ${String(error.message||error).includes("ciclik_welcome_pending")?missatgeErrorEnviament(error,es):(error.message||error)}`:`Error en carregar moviments: ${String(error.message||error).includes("ciclik_welcome_pending")?missatgeErrorEnviament(error,es):(error.message||error)}`;
   }
   renderAdminMovements();
 }
@@ -3348,7 +3394,7 @@ async function confirmarConversioFisica(){
       ?`Conversión confirmada: ${amount} Cicliks físicos convertidos en +${amount} Cicliks digitales.${balanceText}`
       :`Conversió confirmada: ${amount} Cicliks físics convertits en +${amount} Cicliks digitals.${balanceText}`);
   }catch(error){
-    setPhysicalConversionStatus(`${es?"No se pudo completar la conversión":"No s'ha pogut completar la conversió"}: ${error.message||error}`,"error");
+    setPhysicalConversionStatus(`${es?"No se pudo completar la conversión":"No s'ha pogut completar la conversió"}: ${String(error.message||error).includes("ciclik_welcome_pending")?missatgeErrorEnviament(error,es):(error.message||error)}`,"error");
   }finally{
     physicalConversionBusy=false;
     actualitzarPrevisualitzacioConversioFisica();
@@ -3695,7 +3741,7 @@ async function confirmClothesEntry(){
       await carregarActivitatRecent(user.id);
     }
   }catch(error){
-    setClothesOperationStatus(`${es?"No se pudo registrar la entrada":"No s'ha pogut registrar l'entrada"}: ${error.message||error}`,"error");
+    setClothesOperationStatus(`${es?"No se pudo registrar la entrada":"No s'ha pogut registrar l'entrada"}: ${String(error.message||error).includes("ciclik_welcome_pending")?missatgeErrorEnviament(error,es):(error.message||error)}`,"error");
   }finally{
     clothesOperationBusy=false;
     confirmButton.disabled=false;
@@ -3712,6 +3758,7 @@ async function cargarUsuarioReal() {
 if (!user) {
   if (walletSection) walletSection.style.display = "none";
   document.getElementById("memberProfileSection").style.display = "none";
+  ciclikBalanceRequest++;ciclikWelcomeState=null;renderWelcomeAvailability();
   document.getElementById("balance").textContent = "0";
   document.getElementById("personalBalance").textContent = "0";
   ciclikPersonalQrCode=null;
@@ -4029,6 +4076,7 @@ function actualitzarEnviamentCiclik(){
 function missatgeErrorEnviament(error,es){
   const message=String(error?.message||error||"");
   if(message.includes("ciclik_transfer_self"))return es?"No puedes enviarte Cicliks a ti mismo.":"No pots enviar-te Cicliks a tu mateix.";
+  if(message.includes("ciclik_welcome_pending"))return es?"Los Cicliks de bienvenida estarán disponibles al día siguiente de recibirlos, a las 00:00 (hora de Madrid). Puedes utilizar el resto de tu saldo.":"Els Cicliks de benvinguda estaran disponibles l’endemà de rebre’ls, a les 00:00 (hora de Madrid). Pots utilitzar la resta del saldo.";
   if(message.includes("ciclik_insufficient_balance"))return es?"No tienes saldo suficiente.":"No tens prou saldo.";
   if(message.includes("ciclik_invalid_amount"))return es?"Introduce una cantidad entera mayor que cero.":"Introdueix una quantitat entera superior a zero.";
   if(message.includes("ciclik_invalid_recipient"))return es?"Código Ciclik no válido.":"Codi Ciclik no vàlid.";
