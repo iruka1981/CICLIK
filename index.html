@@ -1114,6 +1114,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
   .memberProfileOptions{grid-template-columns:1fr}
 }
 </style>
+<link rel="stylesheet" href="euro-sales.css">
 </head>
 <body>
 <header>
@@ -1348,6 +1349,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
     <button class="adminPanelTile adminPanelTileButton" id="adminTileClothes" type="button" onclick="obrirFluxRoba('admin')">Entrada i sortida de roba</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileConvert" type="button" onclick="obrirConversioFisica()">Convertir Cicliks físics</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileMovements" type="button" onclick="obrirMovimentsAdministracio()">Moviments</button>
+    <button class="adminPanelTile adminPanelTileButton" id="adminTileEuros" type="button" onclick="openEuroSales()">Venda en euros</button>
    </div>
   </section>
   <section class="adminPanel" id="adminMovementsPanel" aria-labelledby="adminMovementsTitle" hidden>
@@ -2496,7 +2498,8 @@ async function registrarUsuario(event) {
   alert(document.documentElement.lang==="es"?"Registro realizado. Revisa tu correo para confirmar la cuenta.":"Registre fet. Revisa el teu correu per confirmar el compte.");
 }
 async function iniciarSesion() {
-  const email = document.getElementById("emailInput").value;
+  const rawLogin = document.getElementById("emailInput").value;
+  const email = window.CiclikEuro?CiclikEuro.loginAddress(rawLogin):rawLogin.trim();
   const password = document.getElementById("passwordInput").value;
   const remember = document.getElementById("rememberMe").checked;
 localStorage.setItem("ciclikRememberSession", remember ? "true" : "false");
@@ -2541,7 +2544,7 @@ async function cerrarSesion(event){
   if(walletSection)walletSection.style.display="none";
   if(profileSection)profileSection.style.display="none";
 
-  const {error}=await supabaseClient.auth.signOut();
+  const {error}=await supabaseClient.auth.signOut({scope:ciclikStaffRole==="operator"?"local":"global"});
   if(error){
     await cargarUsuarioReal();
     alert(document.documentElement.lang==="es"?"No se ha podido cerrar la sesión: "+error.message:"No s'ha pogut tancar la sessió: "+error.message);
@@ -2950,6 +2953,7 @@ function translateAdminPanel(lang=document.documentElement.lang){
   document.getElementById("adminTileClothes").textContent=es?"ENTRADA / SALIDA DE ROPA":"ENTRADA / SORTIDA DE ROBA";
   document.getElementById("adminTileConvert").textContent=es?"CONVERTIR CICLIKS FÍSICOS":"CONVERTIR CICLIKS FÍSICS";
   document.getElementById("adminTileMovements").textContent=es?"MOVIMIENTOS":"MOVIMENTS";
+  document.getElementById("adminTileEuros").textContent=es?"VENTA EN EUROS":"VENDA EN EUROS";
   document.getElementById("adminIdentifyTitle").textContent=es?"Identificar miembro":"Identificar membre";
   document.getElementById("adminIdentifyText").textContent=es?"Escanea el QR Ciclik del miembro o introduce su código.":"Escaneja el QR Ciclik del membre o introdueix el seu codi.";
   document.getElementById("adminIdentifyScan").textContent="ESCANEAR QR";
@@ -3185,6 +3189,7 @@ function tancarMovimentsAdministracio(){
 function actualitzarAccesAdministracio(role){
   const access=document.getElementById("staffAccess");
   const existingButton=document.getElementById("adminAccessButton");
+  ["adminTileConvert","adminTileMovements"].forEach(id=>{document.getElementById(id).hidden=role!=="admin";});
   if(!["admin","operator"].includes(role)){
     existingButton?.remove();
     document.getElementById("adminPanelSection").hidden=true;
@@ -3222,7 +3227,7 @@ async function obrirPanellAdministracio(){
     document.querySelector("#moneder .walletGrid").hidden=false;
     return;
   }
-  actualitzarAccesAdministracio("admin");
+  actualitzarAccesAdministracio(data.role);
   document.getElementById("personalHub").hidden=true;
   document.querySelector("#moneder .walletGrid").hidden=true;
   const panel=document.getElementById("adminPanelSection");
@@ -3819,6 +3824,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
   cargarUsuarioReal();
 });
   function mostrarLogin() {
+  document.getElementById("emailInput").type="text";
+  document.getElementById("emailInput").autocomplete="username";
+  document.getElementById("emailInput").placeholder=document.documentElement.lang==="es"?"Correo o usuario de ayudante":"Correu o usuari d’ajudant";
   document.getElementById("tabLogin").classList.add("active");
   document.getElementById("tabRegister").classList.remove("active");
 
@@ -3837,6 +3845,9 @@ supabaseClient.auth.onAuthStateChange((event, session) => {
 }
 
 function mostrarRegistro() {
+  document.getElementById("emailInput").type="email";
+  document.getElementById("emailInput").autocomplete="email";
+  document.getElementById("emailInput").placeholder=document.documentElement.lang==="es"?"Tu correo electrónico":"El teu correu electrònic";
   document.getElementById("tabRegister").classList.add("active");
   document.getElementById("tabLogin").classList.remove("active");
 
@@ -3866,7 +3877,9 @@ function mostrarPassword() {
 
 async function recuperarContrasena() {
   const email = document.getElementById("emailInput").value.trim();
-
+  if(email&&!email.includes("@")){
+    alert(document.documentElement.lang==="es"?"La administradora puede restablecer la contraseña de ayudante.":"L’administradora pot restablir la contrasenya d’ajudant.");return;
+  }
   if (!email) {
     alert(document.documentElement.lang==="es"?"Escribe primero tu correo electrónico.":"Escriu primer el teu correu electrònic.");
     return;
@@ -4391,7 +4404,7 @@ async function omplirDadesPerfil(){
   document.getElementById("dashProfileName").textContent=document.getElementById("profileName").textContent;
   document.getElementById("dashProfileAvatar").textContent=document.getElementById("avatar").textContent;
   const {data:{user}}=await supabaseClient.auth.getUser();
-  document.getElementById("dashProfileEmail").textContent=user?.email||"";
+  document.getElementById("dashProfileEmail").textContent=user?.email?.endsWith("@helpers.ciclik.invalid")?(document.documentElement.lang==="es"?"Cuenta de ayudante":"Compte d’ajudant"):(user?.email||"");
 }
 
 const dashShowProfile=mostrarPerfilMembre;
@@ -5060,5 +5073,6 @@ async function dashSavePhoto(){
 
 carregarAvatarMembre(false);
 </script>
+<script src="euro-sales.js"></script>
 </body>
 </html>
