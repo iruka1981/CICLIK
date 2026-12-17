@@ -5,8 +5,8 @@ assert.equal(parseCents('17,50'),1750);assert.equal(parseCents('17.05'),1705);as
 const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
 const catalog=[{id:'tops',name_ca:'Samarretes',name_es:'Camisetas',price_cents:500,max_cents:500},{id:'jackets',name_ca:'Jaquetes',name_es:'Chaquetas',price_cents:1800,max_cents:1800},{id:'leather',name_ca:'Bosses especials',name_es:'Bolsos especiales',price_cents:1500,max_cents:2500}];
 let calls=[],receipts=new Map(),failOnce=true;
-async function fixture(role){const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await context.newPage();
- await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<html lang="es"><head></head><body style="margin:0;padding:12px"><section id="adminPanelSection"></section><button id="caBtn">CA</button><button id="esBtn">ES</button></body></html>'}));
+async function fixture(role,helper=false){const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});const page=await context.newPage();
+ await page.route('**/*',route=>route.fulfill({contentType:'text/html',body:'<html lang="es"><head></head><body style="margin:0;padding:12px"><section id="moneder"><div id="personalHub"></div><section id="adminPanelSection"></section></section><button id="caBtn">CA</button><button id="esBtn">ES</button></body></html>'}));
  await page.goto('http://localhost:3000/cash-fixture');
  await page.exposeFunction('fixtureRPC',async(name,args)=>{
   calls.push({name,args});
@@ -21,7 +21,7 @@ async function fixture(role){const context=await browser.newContext({viewport:{w
  await page.addScriptTag({content:`window.authEvent=null;const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'shared-helper'}}}),onAuthStateChange:fn=>{window.authEvent=fn;}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'${role}'}})})})}),rpc:window.fixtureRPC};`});
  await page.addStyleTag({content:':root{--line:#d8cdbb;--cream:#f4eee2;--olive:#4f5633;--white:#fffaf1;--rust:#a55b3d}*{box-sizing:border-box}[hidden]{display:none!important}.adminPanel{max-width:100%;padding:10px}.adminPanelHead{display:flex;flex-wrap:wrap;justify-content:space-between}'+fs.readFileSync(path.join(__dirname,'../euro-sales.css'),'utf8')});
  await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../euro-sales.js'),'utf8')});page.on('dialog',dialog=>dialog.accept('Error de prueba'));
- await page.evaluate(()=>openEuroSales());return {context,page};
+ if(helper){await page.evaluate(()=>{window.ciclikHelperMode=true;document.getElementById('moneder').dataset.helperMode='true';});await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../helper-workspace.js'),'utf8')});}else await page.evaluate(()=>openEuroSales());return {context,page};
 }
 try{
  const a=await fixture('operator');const b=await fixture('operator');
@@ -51,6 +51,7 @@ try{
  assert.equal(await helperPassword.getAttribute('type'),'password');assert.equal(calls.length,beforeToggle);
  await admin.page.setViewportSize({width:1280,height:900});assert(await admin.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await a.context.close();await b.context.close();await admin.context.close();
+ const helper=await fixture('operator',true);await helper.page.getByRole('button',{name:'OPERACIONES',exact:true}).click();await helper.page.getByRole('button',{name:'CALCULADORA / VENTA EN EUROS',exact:true}).click();await helper.page.locator('.euroCategory').first().waitFor();await helper.page.locator('.euroCategory').filter({hasText:'Camisetas'}).click();assert.match(await helper.page.locator('#euroCartTotal').textContent(),/5,00/);await helper.page.getByRole('button',{name:'← Operaciones',exact:true}).click();assert.equal(await helper.page.locator('#helperWorkspace').isVisible(),true);assert.equal(await helper.page.locator('#euroSalesPanel').isVisible(),false);
  console.log('Caja UI: 2 dispositivos independientes, 28 € correctos, precio especial, reintento sin duplicado, ayudante sin gestión, móvil/escritorio y limpieza al salir: OK.');
 }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -11,3 +11,8 @@
 #adminMembersPanel input{padding:10px;border:1px solid var(--line);border-radius:8px;font:inherit;max-width:100%}
 
 #helperClothesBack{display:none}#moneder[data-helper-mode="true"] #helperClothesBack{display:block}
+
+/* Shared action typography for the helper's two-entry home and euro calculator. */
+#helperWorkspace button,#helperClothesBack,#moneder[data-helper-mode="true"] #euroSalesPanel button,#moneder[data-helper-mode="true"] #clothesOperationPanel button{font-family:Arial,Helvetica,sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+#helperWorkspace .adminPanelTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:600px){#helperWorkspace .adminPanelTiles{grid-template-columns:1fr}}
