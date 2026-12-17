@@ -1123,7 +1123,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
     </a>
     <button class="menuBtn" onclick="document.getElementById('nav').classList.toggle('open')" aria-label="Menú">☰</button>
     <nav>
-      <a href="#inici">Inici</a><a href="#com-funciona">Com funciona</a><a href="#tallers">Tallers</a><a href="#comunitat">Comunitat</a><a href="#moneder">El meu Ciclik</a>
+      <a href="#inici">Inici</a><a href="#com-funciona">Com funciona</a><a href="#tallers">Tallers</a><a href="#comunitat">Comunitat</a><a href="#moneder" onclick="obrirElMeuCiclik(event)">El meu Ciclik</a>
       <a class="login" id="authButton" href="#comunitat" onclick="document.getElementById('nav').classList.remove('open')">Inicia sessió</a>
     </nav>
   </div>
@@ -4353,8 +4353,22 @@ function translateDashboard(lang=document.documentElement.lang){
 
 function mostrarVistaDashboard(view){
   const section=document.getElementById("moneder");
+  document.getElementById("memberProfileSection").style.display="none";
   section.dataset.view=["wallet","circular","community"].includes(view)?view:"home";
   section.scrollIntoView({behavior:"smooth",block:"start"});
+}
+
+function obrirElMeuCiclik(event){
+  if(event)event.preventDefault();
+  document.getElementById("nav").classList.remove("open");
+  const section=document.getElementById("moneder");
+  if(section.style.display==="none"){
+    mostrarLogin();
+    document.getElementById("comunitat").scrollIntoView({behavior:"smooth",block:"start"});
+    return;
+  }
+  tancarPerfilMembre();
+  history.replaceState(null,"","#moneder");
 }
 
 let dashHistoryMode="all";
@@ -4389,7 +4403,9 @@ mostrarPerfilMembre=function(scroll=true){
 
 function tancarPerfilMembre(){
   document.getElementById("memberProfileSection").style.display="none";
-  document.getElementById("moneder").scrollIntoView({behavior:"smooth",block:"start"});
+  document.getElementById("personalHub").hidden=false;
+  document.querySelector("#moneder .walletGrid").hidden=false;
+  mostrarVistaDashboard("home");
 }
 
 translateDashboard(localStorage.getItem("ciclikLang")||"ca");
