@@ -3565,7 +3565,7 @@ async function carregarAccesOperador(user){
     .eq("user_id",user.id)
     .maybeSingle();
   ciclikStaffRole=error?null:data?.role||null;
-  window.ciclikHelperMode=ciclikStaffRole==="operator"&&Boolean(user.email?.endsWith("@helpers.ciclik.invalid"));
+  window.ciclikHelperMode=ciclikStaffRole==="operator";
   document.getElementById("moneder").dataset.helperMode=String(window.ciclikHelperMode);
   window.dispatchEvent(new Event('ciclik-helper-mode'));
   clothesOperationUser=ciclikStaffRole==="admin"||ciclikStaffRole==="operator"?user:null;

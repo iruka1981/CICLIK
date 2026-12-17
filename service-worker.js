@@ -1,4 +1,4 @@
-const CACHE = "ciclik-shell-v5";
+const CACHE = "ciclik-shell-v6";
 const SCOPE_URL = self.registration.scope;
 const SHELL_KEY = new URL("./", SCOPE_URL).href;
 const PRECACHE = [
@@ -67,8 +67,15 @@ self.addEventListener("fetch", (event) => {
   if (url.origin !== self.location.origin) return;
 
   if (req.mode === "navigate" && url.href.startsWith(SCOPE_URL)) {
+    // Online navigation must use current role/UI code, rather than a stale shell.
     event.respondWith(
-      staleWhileRevalidate(event, SHELL_KEY, req).catch(() => caches.match(SHELL_KEY))
+      fetch(req).then((res) => {
+        if (res.ok && !res.redirected) {
+          const copy = res.clone();
+          event.waitUntil(caches.open(CACHE).then((cache) => cache.put(SHELL_KEY, copy)).catch(() => {}));
+        }
+        return res;
+      }).catch(() => caches.match(SHELL_KEY))
     );
     return;
   }
