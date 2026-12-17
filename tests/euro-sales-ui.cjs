@@ -38,7 +38,9 @@ try{
  assert.equal(receipts.size,2);assert.notEqual(calls.filter(c=>c.name==='ciclik_record_euro_sale').at(-1).args.p_request_id,first);
  assert(await a.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await a.page.evaluate(()=>authEvent('SIGNED_OUT'));assert.equal(await a.page.locator('#euroSalesPanel').isHidden(),true);assert.equal(await a.page.locator('#euroSalesPanel').textContent(),'');
- const admin=await fixture('admin');assert.equal(await admin.page.locator('.euroHelperForm').count(),1);await admin.page.getByText('Gestionar la cuenta ayudante',{exact:true}).click();
+ const admin=await fixture('admin');assert.equal(await admin.page.locator('.euroHelperForm').count(),1);const manageButton=admin.page.getByRole('button',{name:'Crear o gestionar ayudante',exact:true});
+ assert.equal(await manageButton.getAttribute('aria-expanded'),'false');assert.equal(await admin.page.locator('.euroHelperForm').isVisible(),false);
+ await manageButton.click();assert.equal(await manageButton.getAttribute('aria-expanded'),'true');assert.equal(await admin.page.locator('.euroHelperForm').isVisible(),true);
  const helperPassword=admin.page.locator('#euroHelperPassword');await helperPassword.fill('Local-only-fixture-123');
  assert.equal(await helperPassword.getAttribute('type'),'password');
  const beforeToggle=calls.length;
