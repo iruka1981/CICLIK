@@ -1,0 +1,27 @@
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id),T=(ca,es)=>document.documentElement.lang==='es'?es:ca;
+ const hub=$('personalHub');if(!hub)return;
+ const home=document.createElement('section');home.id='helperWorkspace';home.className='adminPanel';home.hidden=true;hub.prepend(home);
+ const clothesBack=document.createElement('button');clothesBack.type='button';clothesBack.id='helperClothesBack';clothesBack.className='adminPanelBack';clothesBack.textContent=T('← Operacions','← Operaciones');clothesBack.addEventListener('click',()=>{if(typeof clothesOperationBusy!=='undefined'&&clothesOperationBusy)return;tancarFluxRoba();});$('clothesOperationPanel')?.querySelector('.clothesOperationHead')?.append(clothesBack);
+ let selected=null,users=[],message='',query='',loading=false,version=0,searchVersion=0,helperId=null;
+ function node(tag,text){const n=document.createElement(tag);if(text!=null)n.textContent=String(text);return n;}
+ function button(text,fn,disabled=false){const b=node('button',text);b.type='button';b.disabled=disabled;b.className='adminPanelBack';b.addEventListener('click',fn);return b;}
+ async function rpc(name,args){const v=version;const {data,error}=await supabaseClient.rpc(name,args);if(v!==version)throw Error('session_changed');if(error)throw error;return data;}
+ function render(){home.replaceChildren();if(!window.ciclikHelperMode){home.hidden=true;return;}home.hidden=false;
+  home.append(node('h2',T('Espai d’ajudant','Espacio de ayudante')),node('p',T('Selecciona qui està atenent en aquest dispositiu.','Selecciona quién está atendiendo en este dispositivo.')));
+  const notice=node('p',message);notice.setAttribute('role','status');notice.className='euroNotice';home.append(notice);
+  if(selected){home.append(node('h3',T('Persona seleccionada: ','Persona seleccionada: ')+selected.display_name),button(T('Canviar persona','Cambiar persona'),()=>{selected=null;users=[];sessionStorage.removeItem('ciclikHelperPerson');render();}));
+   const choices=node('div');choices.className='adminPanelTiles';const clothes=button(T('Entrada / sortida de roba','Entrada / salida de ropa'),()=>obrirFluxRoba('personal'));clothes.className='adminPanelTile adminPanelTileButton';const cash=button(T('Venda en euros','Venta en euros'),()=>openEuroSales());cash.className='adminPanelTile adminPanelTileButton';choices.append(clothes,cash);home.append(node('h3',T('Operacions','Operaciones')),choices);return;
+  }
+  const form=node('form');form.className='euroActions';const input=node('input');input.type='search';input.value=query;input.minLength=2;input.maxLength=100;input.required=true;input.placeholder=T('Nom de qui ajuda','Nombre de quien ayuda');input.setAttribute('aria-label',input.placeholder);const submit=node('button',T('Buscar persona','Buscar persona'));submit.type='submit';submit.disabled=loading;form.append(input,submit);form.addEventListener('submit',async e=>{e.preventDefault();if(loading)return;query=input.value.trim();if(query.length<2)return;const v=version,s=++searchVersion;loading=true;message='';render();try{const rows=await rpc('ciclik_staff_people',{p_search:query,p_user_id:null});if(v!==version||s!==searchVersion)return;users=Array.isArray(rows)?rows:[];if(!users.length)message=T('No s’ha trobat cap persona amb aquest nom.','No se ha encontrado ninguna persona con ese nombre.');}catch{if(v===version)message=T('No s’ha pogut buscar. Torna a iniciar sessió si cal.','No se ha podido buscar. Vuelve a iniciar sesión si es necesario.');}finally{if(v===version){loading=false;render();}}});home.append(form);
+  for(const person of users){const row=node('div');row.className='euroRow';row.append(node('span',person.display_name),button(T('Seleccionar','Seleccionar'),()=>choose(person),loading));home.append(row);}
+  home.append(node('p',T('La cerca només mostra noms i no permet obrir fitxes personals.','La búsqueda solo muestra nombres y no permite abrir fichas personales.')));
+ }
+ async function choose(person){if(loading)return;const v=version;loading=true;render();try{const result=await rpc('ciclik_helper_select_person',{p_user_id:person.user_id});if(v!==version)return;selected=result;users=[];message='';sessionStorage.setItem('ciclikHelperPerson',JSON.stringify({helperId,personId:result.user_id}));}catch{if(v===version)message=T('No s’ha pogut seleccionar aquesta persona.','No se ha podido seleccionar esta persona.');}finally{if(v===version){loading=false;render();}}}
+ window.renderHelperHome=async()=>{if(!window.ciclikHelperMode){home.hidden=true;return;}const v=++version;selected=null;users=[];loading=false;message='';render();try{const {data:{user}}=await supabaseClient.auth.getUser();if(v!==version||!user)return;helperId=user.id;const saved=JSON.parse(sessionStorage.getItem('ciclikHelperPerson')||'null');if(saved?.helperId===user.id&&saved.personId){const rows=await rpc('ciclik_staff_people',{p_search:null,p_user_id:saved.personId});if(v!==version)return;if(rows?.[0])selected=rows[0];}render();}catch{if(v===version)render();}};
+ window.addEventListener('ciclik-helper-mode',()=>window.renderHelperHome());
+ supabaseClient.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){version++;searchVersion++;selected=null;users=[];helperId=null;home.replaceChildren();home.hidden=true;sessionStorage.removeItem('ciclikHelperPerson');}});
+ ['caBtn','esBtn'].forEach(id=>$(id)?.addEventListener('click',render));
+ if(window.ciclikHelperMode)window.renderHelperHome();
+})();

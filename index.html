@@ -1350,6 +1350,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
     <button class="adminPanelTile adminPanelTileButton" id="adminTileConvert" type="button" onclick="obrirConversioFisica()">Convertir Cicliks físics</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileMovements" type="button" onclick="obrirMovimentsAdministracio()">Moviments</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileEuros" type="button" onclick="openEuroSales()">Venda en euros</button>
+    <button class="adminPanelTile adminPanelTileButton" id="adminTileMembers" type="button" onclick="openAdminMembers()">Persones usuàries</button>
    </div>
   </section>
   <section class="adminPanel" id="adminMovementsPanel" aria-labelledby="adminMovementsTitle" hidden>
@@ -2404,6 +2405,7 @@ function filtrarPropostesCiclik(category){
 
 async function obrirPerfilMembre(event){
   if(event)event.preventDefault();
+  if(window.ciclikHelperMode){mostrarVistaDashboard('home');return;}
   const {data:{user}}=await supabaseClient.auth.getUser();
   if(!user)return;
   mostrarPerfilMembre();
@@ -2415,6 +2417,11 @@ async function actualitzarFluxPerfil(user){
   const walletSection=document.getElementById("moneder");
   const createProfileLink=document.getElementById("createProfileLink");
   const profileSection=document.getElementById("memberProfileSection");
+  if(window.ciclikHelperMode){
+    profileSection.style.display="none";walletSection.style.display="block";createProfileLink.style.display="none";
+    document.getElementById("profileCompleteNotice").hidden=true;
+    personalSection.scrollIntoView({behavior:"smooth",block:"start"});return true;
+  }
   const profile=await cargarPerfilMembre(user.id);
   const profileNotice=document.getElementById("profileCompleteNotice");
 
@@ -2954,6 +2961,7 @@ function translateAdminPanel(lang=document.documentElement.lang){
   document.getElementById("adminTileConvert").textContent=es?"CONVERTIR CICLIKS FÍSICOS":"CONVERTIR CICLIKS FÍSICS";
   document.getElementById("adminTileMovements").textContent=es?"MOVIMIENTOS":"MOVIMENTS";
   document.getElementById("adminTileEuros").textContent=es?"VENTA EN EUROS":"VENDA EN EUROS";
+  document.getElementById("adminTileMembers").textContent=es?"USUARIOS":"PERSONES USUÀRIES";
   document.getElementById("adminIdentifyTitle").textContent=es?"Identificar miembro":"Identificar membre";
   document.getElementById("adminIdentifyText").textContent=es?"Escanea el QR Ciclik del miembro o introduce su código.":"Escaneja el QR Ciclik del membre o introdueix el seu codi.";
   document.getElementById("adminIdentifyScan").textContent="ESCANEAR QR";
@@ -3189,7 +3197,7 @@ function tancarMovimentsAdministracio(){
 function actualitzarAccesAdministracio(role){
   const access=document.getElementById("staffAccess");
   const existingButton=document.getElementById("adminAccessButton");
-  ["adminTileConvert","adminTileMovements"].forEach(id=>{document.getElementById(id).hidden=role!=="admin";});
+  ["adminTileConvert","adminTileMovements","adminTileMembers"].forEach(id=>{document.getElementById(id).hidden=role!=="admin";});
   if(!["admin","operator"].includes(role)){
     existingButton?.remove();
     document.getElementById("adminPanelSection").hidden=true;
@@ -3557,6 +3565,9 @@ async function carregarAccesOperador(user){
     .eq("user_id",user.id)
     .maybeSingle();
   ciclikStaffRole=error?null:data?.role||null;
+  window.ciclikHelperMode=ciclikStaffRole==="operator"&&Boolean(user.email?.endsWith("@helpers.ciclik.invalid"));
+  document.getElementById("moneder").dataset.helperMode=String(window.ciclikHelperMode);
+  window.dispatchEvent(new Event('ciclik-helper-mode'));
   clothesOperationUser=ciclikStaffRole==="admin"||ciclikStaffRole==="operator"?user:null;
   access.hidden=!clothesOperationUser;
   actualitzarAccesAdministracio(ciclikStaffRole);
@@ -3805,9 +3816,11 @@ if (loginBtn) {
   document.getElementById("avatar").textContent =
     nombre.trim().charAt(0).toUpperCase();
 
-  await carregarSaldoCiclik(user.id);
-  await carregarQrPersonal(user.id);
-  await carregarActivitatRecent(user.id);
+  if(!window.ciclikHelperMode){
+    await carregarSaldoCiclik(user.id);
+    await carregarQrPersonal(user.id);
+    await carregarActivitatRecent(user.id);
+  }
   await actualitzarFluxPerfil(user);
 
   localStorage.removeItem("ciclikDemo");
@@ -5074,5 +5087,7 @@ async function dashSavePhoto(){
 carregarAvatarMembre(false);
 </script>
 <script src="euro-sales.js"></script>
+<script src="admin-members.js"></script>
+<script src="helper-workspace.js"></script>
 </body>
 </html>

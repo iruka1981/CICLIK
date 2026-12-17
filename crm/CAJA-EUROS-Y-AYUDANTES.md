@@ -56,3 +56,19 @@ Advisors: las tablas privadas nuevas tienen RLS sin políticas de acceso directo
 ## Dependencia y publicación
 
 El cliente reutiliza el SDK existente del sitio. La Edge Function fija `@supabase/supabase-js` a 2.49.8. No se han contratado servicios ni habilitado planes de pago. El registro no sustituye un comprobante fiscal ni verifica la llegada de dinero al banco.
+
+## Usuarios, colaboración y pantalla de ayudante
+
+La administradora dispone de **Personas usuarias** en Administración: búsqueda literal por nombre o correo, páginas de 25 y ficha con preferencias y últimos 50 movimientos. Cada apertura de ficha registra únicamente actor, miembro y fecha. No se devuelven credenciales ni datos de autenticación; las direcciones internas de los accesos compartidos quedan ocultas.
+
+La ficha permite **Abonar 90 Cicliks por colaboración** al usuario personal seleccionado. Requiere confirmación con nombre y fecha; importe fijo en servidor, fecha no futura, motivo breve sin datos sensibles. Un abono por persona y jornada; UUID de petición y bloqueos transaccionales evitan duplicaciones por reintento, doble pulsación o dos administradoras simultáneas. No hay abono automático por seleccionar persona. La instalación no concede ningún saldo real. Los Cicliks de colaboración están disponibles inmediatamente y el bloqueo de bienvenida sigue aplicándose solo a los nuevos 30 de bienvenida.
+
+Los accesos gestionados de ayudante (`operator` con dirección interna) abren un espacio específico sin completar perfil, monedero ni QR propios. Primero buscan por nombre y seleccionan a quien atiende en ese dispositivo; después ven ropa y caja en euros. La búsqueda devuelve solo identificador y nombre, nunca la ficha completa, correo ni saldo. Se conserva en `sessionStorage` únicamente la referencia de la selección y se elimina al salir. Dos dispositivos pueden seleccionar personas distintas con el mismo acceso.
+
+La selección es una declaración de quién atiende: no autentica a esa persona ni cambia la identidad de seguridad. Las operaciones siguen asociadas al acceso autenticado compartido; no se promete atribución individual verificada. Si se necesita esa garantía deben usarse accesos personales separados.
+
+`supabase-ciclik-admin-members.sql` añade las cinco RPC y tres tablas privadas con RLS sin acceso directo del navegador. La autorización se comprueba en servidor en cada llamada. Los registros de consulta y selección se purgan al superar 90 días cuando se produce la siguiente consulta o selección; no se elimina el historial contable de recompensas. HTTPS, roles y minimización de datos no requieren contratar una VPN. Estas medidas técnicas no sustituyen revisar avisos de privacidad, bases jurídicas y obligaciones de protección de datos.
+
+Pruebas locales adicionales: `tests/admin-members-fixture.sql`, `tests/admin-members.sql`, `tests/admin-members-concurrency.py`, `tests/admin-members-ui.cjs`. PostgreSQL aislado sin red y datos ficticios; el navegador utiliza respuestas simuladas. El test de concurrencia utiliza el contenedor `ciclik-members-test` después de cargar fixtures, caja, migración y pruebas SQL.
+
+Publicación: los commits se guardan y envían únicamente a `feature/crm-admin-panel-20261021`. El despliegue automático de esa rama es Preview. Actualizar `www.ciclik.com` requiere promover el despliegue verificado en Vercel con acceso al proyecto; no basta con que GitHub muestre un despliegue correcto de Preview. No modificar `main` para salvar una falta de acceso de Vercel.
