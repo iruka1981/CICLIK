@@ -38,7 +38,16 @@ try{
  assert.equal(receipts.size,2);assert.notEqual(calls.filter(c=>c.name==='ciclik_record_euro_sale').at(-1).args.p_request_id,first);
  assert(await a.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await a.page.evaluate(()=>authEvent('SIGNED_OUT'));assert.equal(await a.page.locator('#euroSalesPanel').isHidden(),true);assert.equal(await a.page.locator('#euroSalesPanel').textContent(),'');
- const admin=await fixture('admin');assert.equal(await admin.page.locator('.euroHelperForm').count(),1);await admin.page.setViewportSize({width:1280,height:900});assert(await admin.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ const admin=await fixture('admin');assert.equal(await admin.page.locator('.euroHelperForm').count(),1);await admin.page.getByText('Gestionar la cuenta ayudante',{exact:true}).click();
+ const helperPassword=admin.page.locator('#euroHelperPassword');await helperPassword.fill('Local-only-fixture-123');
+ assert.equal(await helperPassword.getAttribute('type'),'password');
+ const beforeToggle=calls.length;
+ await admin.page.getByRole('button',{name:'Mostrar contraseña',exact:true}).click();
+ assert.equal(await helperPassword.getAttribute('type'),'text');
+ assert.equal(await helperPassword.inputValue(),'Local-only-fixture-123');
+ await admin.page.getByRole('button',{name:'Ocultar contraseña',exact:true}).click();
+ assert.equal(await helperPassword.getAttribute('type'),'password');assert.equal(calls.length,beforeToggle);
+ await admin.page.setViewportSize({width:1280,height:900});assert(await admin.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await a.context.close();await b.context.close();await admin.context.close();
  console.log('Caja UI: 2 dispositivos independientes, 28 € correctos, precio especial, reintento sin duplicado, ayudante sin gestión, móvil/escritorio y limpieza al salir: OK.');
 }finally{await browser.close();}
