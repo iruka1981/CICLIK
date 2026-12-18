@@ -10,7 +10,7 @@ async function fixture(role,helper=false){const context=await browser.newContext
  await page.goto('http://localhost:3000/cash-fixture');
  await page.exposeFunction('fixtureRPC',async(name,args)=>{
   calls.push({name,args});
-  if(name==='ciclik_euro_catalog')return {data:catalog};
+  if(name==='ciclik_staff_member_options')return {data:[]};if(name==='ciclik_euro_catalog')return {data:catalog};
   if(name==='ciclik_record_euro_sale'){
    if(!receipts.has(args.p_request_id))receipts.set(args.p_request_id,{id:args.p_request_id,total_cents:args.p_items.reduce((n,x)=>n+x.unit_cents*x.quantity,0),already_processed:false});
    if(failOnce){failOnce=false;return {error:{message:'Lost response after commit'}};}return {data:receipts.get(args.p_request_id)};
@@ -21,7 +21,7 @@ async function fixture(role,helper=false){const context=await browser.newContext
  await page.addScriptTag({content:`window.authEvent=null;const supabaseClient={auth:{getUser:async()=>({data:{user:{id:'shared-helper'}}}),onAuthStateChange:fn=>{window.authEvent=fn;}},from:()=>({select:()=>({eq:()=>({maybeSingle:async()=>({data:{role:'${role}'}})})})}),rpc:window.fixtureRPC};`});
  await page.addStyleTag({content:':root{--line:#d8cdbb;--cream:#f4eee2;--olive:#4f5633;--white:#fffaf1;--rust:#a55b3d}*{box-sizing:border-box}[hidden]{display:none!important}.adminPanel{max-width:100%;padding:10px}.adminPanelHead{display:flex;flex-wrap:wrap;justify-content:space-between}'+fs.readFileSync(path.join(__dirname,'../euro-sales.css'),'utf8')});
  await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../euro-sales.js'),'utf8')});page.on('dialog',dialog=>dialog.accept('Error de prueba'));
- if(helper){await page.evaluate(()=>{window.ciclikHelperMode=true;document.getElementById('moneder').dataset.helperMode='true';});await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../helper-workspace.js'),'utf8')});}else await page.evaluate(()=>openEuroSales());return {context,page};
+ if(helper){await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../member-options.js'),'utf8')});await page.evaluate(()=>{window.ciclikHelperMode=true;document.getElementById('moneder').dataset.helperMode='true';});await page.addScriptTag({content:fs.readFileSync(path.join(__dirname,'../helper-workspace.js'),'utf8')});}else await page.evaluate(()=>openEuroSales());return {context,page};
 }
 try{
  const a=await fixture('operator');const b=await fixture('operator');

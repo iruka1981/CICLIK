@@ -16,3 +16,5 @@
 #helperWorkspace button,#helperClothesBack,#moneder[data-helper-mode="true"] #euroSalesPanel button,#moneder[data-helper-mode="true"] #clothesOperationPanel button{font-family:Arial,Helvetica,sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 #helperWorkspace .adminPanelTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:600px){#helperWorkspace .adminPanelTiles{grid-template-columns:1fr}}
+
+.memberOptions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;margin:18px 0}.memberOptions label{display:grid;gap:8px;font:600 13px Arial,Helvetica,sans-serif;letter-spacing:.08em}.memberOptions select{width:100%;min-width:0;max-width:100%;min-height:48px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--cream);font:500 15px Arial,Helvetica,sans-serif}.memberOptions button{align-self:end;min-height:48px;padding:10px;border:1px solid var(--olive);border-radius:8px;background:var(--olive);color:var(--white);font:600 13px Arial,Helvetica,sans-serif}.memberOptions p{grid-column:1/-1;margin:0;font-size:13px}@media(max-width:600px){.memberOptions{grid-template-columns:1fr}}

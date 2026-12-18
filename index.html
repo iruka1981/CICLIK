@@ -1350,7 +1350,7 @@ html[lang="es"] .lgCa,html:not([lang="es"]) .lgEs{display:none}
     <button class="adminPanelTile adminPanelTileButton" id="adminTileConvert" type="button" onclick="obrirConversioFisica()">Convertir Cicliks físics</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileMovements" type="button" onclick="obrirMovimentsAdministracio()">Moviments</button>
     <button class="adminPanelTile adminPanelTileButton" id="adminTileEuros" type="button" onclick="openEuroSales()">Venda en euros</button>
-    <button class="adminPanelTile adminPanelTileButton" id="adminTileMembers" type="button" onclick="openAdminMembers()">Persones usuàries</button>
+    <button class="adminPanelTile adminPanelTileButton" id="adminTileMembers" type="button" onclick="openAdminMembers()">MEMBRES DE CICLIK ACTUALITZATS</button>
    </div>
   </section>
   <section class="adminPanel" id="adminMovementsPanel" aria-labelledby="adminMovementsTitle" hidden>
@@ -2961,7 +2961,7 @@ function translateAdminPanel(lang=document.documentElement.lang){
   document.getElementById("adminTileConvert").textContent=es?"CONVERTIR CICLIKS FÍSICOS":"CONVERTIR CICLIKS FÍSICS";
   document.getElementById("adminTileMovements").textContent=es?"MOVIMIENTOS":"MOVIMENTS";
   document.getElementById("adminTileEuros").textContent=es?"VENTA EN EUROS":"VENDA EN EUROS";
-  document.getElementById("adminTileMembers").textContent=es?"USUARIOS":"PERSONES USUÀRIES";
+  document.getElementById("adminTileMembers").textContent=es?"MIEMBROS DE CICLIK ACTUALIZADOS":"MEMBRES DE CICLIK ACTUALITZATS";
   document.getElementById("adminIdentifyTitle").textContent=es?"Identificar miembro":"Identificar membre";
   document.getElementById("adminIdentifyText").textContent=es?"Escanea el QR Ciclik del miembro o introduce su código.":"Escaneja el QR Ciclik del membre o introdueix el seu codi.";
   document.getElementById("adminIdentifyScan").textContent="ESCANEAR QR";
@@ -3679,7 +3679,7 @@ async function carregarValorsRoba(){
 }
 
 function extractClothesCredits(result){
-  const keys=["cicliks_credited","credited_cicliks","cicliks_awarded","cicliks_earned","earned_cicliks","cicliks_added","total_cicliks","total_value","amount","total"];
+  const keys=["cicliks_credited","credited_cicliks","cicliks_awarded","cicliks_earned","earned_cicliks","cicliks_added","total_cicliks","total_value","amount","total","cicliks"];
   const visit=value=>{
     if(typeof value==="number"&&Number.isFinite(value))return value;
     if(typeof value==="string"){
@@ -5087,6 +5087,7 @@ async function dashSavePhoto(){
 carregarAvatarMembre(false);
 </script>
 <script src="euro-sales.js"></script>
+<script src="member-options.js"></script>
 <script src="admin-members.js"></script>
 <script src="helper-workspace.js"></script>
 </body>
