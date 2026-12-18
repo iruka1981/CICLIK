@@ -4,8 +4,8 @@
 
 Nueva opción **Venta en euros / Venda en euros** en el panel operativo de `index.html`, tanto para `admin` como para `operator`. No se modifica la aplicación de CRM de consulta `admin.html`, que sigue siendo solo para administradores.
 
-- Catálogo final de 12 categorías: 1, 3, 5, 10, 10, 10, 12, 18, 25 y 30 euros; bolsos/calzado especiales entre 15 y 25 euros según etiqueta.
-- Carrito con cantidades y precios especiales; importes enteros en céntimos.
+- Catálogo vigente del 19/12/2026: 8 categorías a 1, 3, 5, 8, 10, 12, 15 y 20 euros, según el cartel aprobado. Las tarifas iniciales quedan inactivas y se conservan para el historial.
+- Carrito con cantidades y ocho precios fijos; importes enteros en céntimos.
 - Confirmación manual de cobro por Bizum o efectivo. No existe conexión bancaria, cargo automático ni devolución automática.
 - Recuento por fecha de Madrid, separado por método, número de ventas y prendas.
 - Anulación auditada con motivo; un operador solo anula ventas de su cuenta del día actual. El administrador puede anular cualquier venta.
@@ -31,8 +31,8 @@ La salida de sesión de los operadores usa scope local para no cerrar la sesión
 
 - Migración `euro_sales_register_and_managed_helper_accounts`: aplicada en CICLIK, solo tablas nuevas y funciones para esta función; no se modificaron usuarios o saldos existentes.
 - Edge Function `manage-helper`: ACTIVE, versión 1, `verify_jwt=true`.
-- Verificación de servidor: 12 categorías; funciones instaladas; RLS en ventas y cuentas de ayudante; ejecución anónima denegada; sin lectura directa de ventas ni escritura directa de cuentas para el navegador.
-- No se ha creado ninguna cuenta real de ayudante, ni ventas reales de prueba. La administradora elegirá su contraseña desde la aplicación.
+- Verificación de servidor actual: 8 categorías activas; funciones instaladas; RLS en ventas y cuentas de ayudante; ejecución anónima denegada; sin lectura directa de ventas ni escritura directa de cuentas para el navegador.
+- Las pruebas no crean cuentas, ventas ni abonos reales. La administradora gestiona la contraseña de su cuenta de ayudante desde la aplicación.
 - La web debe publicarse desde la rama de desarrollo. La conexión de Vercel todavía devuelve cero proyectos, por lo que un push solo garantiza crear el despliegue que configure la integración Git; no garantiza promoverlo a producción.
 
 ## Pruebas
@@ -80,3 +80,9 @@ Corrección de acceso: `tests/helper-role-ui.cjs` prueba el cargador real de rol
 `supabase-ciclik-clothing-catalog-20261219.sql` instala ocho categorías nuevas con valores 1, 3, 5, 8, 10, 15, 20 y 25 Cicliks según el cartel. Las ocho filas anteriores pasan a inactivas y se conservan sin cambiar sus nombres ni valores. Las operaciones históricas siguen vinculadas a sus categorías y sus valores de detalle originales. No se actualizan movimientos, saldos ni la caja en euros. Las nuevas operaciones toman los valores activos del servidor.
 
 Pruebas: `tests/clothing-catalog.sql` comprueba aplicación idempotente, total de las ocho categorías (87), una operación de ejemplo (31) e historial intacto; `tests/clothing-ui.cjs` verifica cantidades, valores y respuesta de la RPC. `tests/member-options.sql` verifica roles, directorio mínimo y paginación; la prueba UI cubre más de 100 miembros tanto en ayudante como en administración.
+
+## Precios en euros del 19/12/2026
+
+`supabase-ciclik-euro-catalog-20261219.sql` activa las ocho categorías del segundo cartel a 1, 3, 5, 8, 10, 12, 15 y 20 euros. La tabla de Cicliks permanece independiente a 1, 3, 5, 8, 10, 15, 20 y 25. El catálogo anterior se conserva inactivo; los tickets guardan sus nombres e importes originales. La validación rechaza nuevas ventas con categorías o precios retirados, pero un reintento de una venta anterior confirmada sigue devolviendo su recibo original antes de validar el catálogo actual.
+
+La interfaz conserva la petición pendiente ante fallos de red. Solo descarta la cesta si el servidor responde con un error de validación de categoría/precio que revierte la operación: recarga tarifas y pide revisar el cobro y volver a elegir prendas, sin recalcular el importe silenciosamente. `tests/euro-catalog-20261219.sql` y el caso de tarifas retiradas de `tests/euro-sales-ui.cjs` verifican este comportamiento. Ejemplo actual: dos camisetas (3 € cada una) y una chaqueta (12 €) suman 18 €.

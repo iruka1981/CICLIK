@@ -26,7 +26,12 @@
   try{sessionStorage.setItem('ciclikEuroPending',JSON.stringify({userId:user.id,pending,cart}));}catch{}
   busy=true;notice=T('Guardant la venda…','Guardando la venta…');render();const v=version;
   try{const result=await rpc('ciclik_record_euro_sale',{p_request_id:pending.id,p_payment_method:pending.method,p_items:pending.items});if(v!==version)return;if(!result?.id)throw Error('missing_receipt');cart=[];pending=null;try{sessionStorage.removeItem('ciclikEuroPending');}catch{}notice=T('Venda guardada.','Venta guardada.');await refreshDay();}
-  catch(error){if(v!==version)return;notice=errorText(error)+' '+T('No iniciïs una altra venda: prem «Reintentar» per comprovar aquesta.','No inicies otra venta: pulsa «Reintentar» para comprobar esta.');}
+  catch(error){if(v!==version)return;if(/ciclik_invalid_category|ciclik_invalid_price/.test(String(error?.message||''))){
+   // These server validation exceptions roll back the sale. Never apply new prices silently.
+   pending=null;cart=[];try{sessionStorage.removeItem('ciclikEuroPending');}catch{}
+   try{const data=await rpc('ciclik_euro_catalog');if(v!==version)return;catalog=Array.isArray(data)?data:[];}catch{if(v!==version)return;catalog=[];}
+   notice=T('Les tarifes han canviat. No s’ha registrat aquesta venda. Revisa el cobrament i torna a seleccionar les peces amb els preus actuals.','Las tarifas han cambiado. No se ha registrado esta venta. Revisa el cobro y vuelve a seleccionar las prendas con los precios actuales.');
+  }else notice=errorText(error)+' '+T('No iniciïs una altra venda: prem «Reintentar» per comprovar aquesta.','No inicies otra venta: pulsa «Reintentar» para comprobar esta.');}
   finally{if(v===version){busy=false;render();}}
  }
  async function refreshDay(){const request=++dayVersion,v=version;try{const data=await rpc('ciclik_euro_day',{p_day:selectedDay});if(v!==version||request!==dayVersion)return;dayData=data;render();}catch(error){if(v===version&&request===dayVersion){dayData=null;note(errorText(error));}}}
