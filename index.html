@@ -2226,7 +2226,7 @@ document.querySelector(".authSignature small").textContent =
   document.getElementById("proposalCookingCiclikNote").textContent = es
     ? "Los Cicliks ayudan a mantener viva la economía circular. Si todavía no tienes, regístrate en la comunidad y recibirás 30 Cicliks de bienvenida para participar en el taller."
     : "Els Cicliks ajuden a mantenir viva l'economia circular. Si encara no en tens, registra't a la comunitat i rebràs 30 Cicliks de benvinguda per participar en el taller.";
-  actualitzarEstatsEsdevenimentsCiclik();
+  if(typeof actualitzarEstatsEsdevenimentsCiclik==="function")actualitzarEstatsEsdevenimentsCiclik();
   document.getElementById("proposalMarketTag").textContent = es ? "MERCADO" : "MERCAT";
   document.getElementById("proposalMarketTitle").textContent = es ? "Mercado Circular de ropa" : "Mercat Circular de roba";
   document.getElementById("proposalMarketEdition").textContent = es ? "2ª edición" : "2a edició";
@@ -2416,13 +2416,14 @@ async function obrirPerfilMembre(event){
 
 async function actualitzarFluxPerfil(user){
   const personalSection=document.getElementById("moneder");
+  const keepOperationPosition=["clothesOperationPanel","adminIdentifyPlaceholder","euroSalesPanel"].some(id=>{const panel=document.getElementById(id);return panel&&!panel.hidden&&panel.getClientRects().length>0;});
   const walletSection=document.getElementById("moneder");
   const createProfileLink=document.getElementById("createProfileLink");
   const profileSection=document.getElementById("memberProfileSection");
   if(window.ciclikHelperMode){
     profileSection.style.display="none";walletSection.style.display="block";createProfileLink.style.display="none";
     document.getElementById("profileCompleteNotice").hidden=true;
-    personalSection.scrollIntoView({behavior:"smooth",block:"start"});return true;
+    if(!keepOperationPosition)personalSection.scrollIntoView({behavior:"smooth",block:"start"});return true;
   }
   const profile=await cargarPerfilMembre(user.id);
   const profileNotice=document.getElementById("profileCompleteNotice");
@@ -2433,14 +2434,14 @@ async function actualitzarFluxPerfil(user){
     createProfileLink.style.display="none";
     profileNotice.hidden=true;
     document.getElementById("personalBalance").textContent=document.getElementById("balance").textContent;
-    personalSection.scrollIntoView({behavior:"smooth",block:"start"});
+    if(!keepOperationPosition)personalSection.scrollIntoView({behavior:"smooth",block:"start"});
     return true;
   }
 
   walletSection.style.display="block";
   createProfileLink.style.display="none";
   profileNotice.hidden=false;
-  personalSection.scrollIntoView({behavior:"smooth",block:"start"});
+  if(!keepOperationPosition)personalSection.scrollIntoView({behavior:"smooth",block:"start"});
   return false;
 }
 
@@ -3606,6 +3607,27 @@ function toggleClothesOperation(forceOpen){
   obrirFluxRoba("personal");
 }
 
+function bindClothesQuantityButton(button,itemValueId,delta){
+  let pointerPosition=null;
+  button.addEventListener("pointerdown",()=>{
+    pointerPosition={left:window.scrollX,top:window.scrollY};
+  });
+  button.addEventListener("click",event=>{
+    const position=event.detail>0&&pointerPosition?pointerPosition:{left:window.scrollX,top:window.scrollY};
+    pointerPosition=null;
+    setClothesQuantity(itemValueId,(clothesQuantities.get(itemValueId)||0)+delta);
+    // Mobile focus/scroll anchoring can run after a tap, even when rows stay mounted.
+    const restore=()=>{
+      if(!button.isConnected||!button.getClientRects().length)return;
+      if(Math.abs(window.scrollY-position.top)>1||Math.abs(window.scrollX-position.left)>1){
+        window.scrollTo({left:position.left,top:position.top,behavior:"instant"});
+      }
+    };
+    restore();
+    requestAnimationFrame(restore);
+  });
+}
+
 function renderClothesItemValues(){
   const es=document.documentElement.lang==="es";
   const container=document.getElementById("clothesItems");
@@ -3641,7 +3663,7 @@ function renderClothesItemValues(){
     minus.textContent="−";
     minus.setAttribute("aria-label",es?"Reducir cantidad":"Reduir quantitat");
     minus.disabled=quantity===0||clothesOperationBusy;
-    minus.addEventListener("click",()=>setClothesQuantity(itemValue.id,(clothesQuantities.get(itemValue.id)||0)-1));
+    bindClothesQuantityButton(minus,itemValue.id,-1);
     const quantityOutput=document.createElement("span");
     quantityOutput.className="clothesQuantityOutput";
     quantityOutput.setAttribute("role","status");
@@ -3653,7 +3675,7 @@ function renderClothesItemValues(){
     plus.textContent="+";
     plus.setAttribute("aria-label",es?"Aumentar cantidad":"Augmentar quantitat");
     plus.disabled=clothesOperationBusy;
-    plus.addEventListener("click",()=>setClothesQuantity(itemValue.id,(clothesQuantities.get(itemValue.id)||0)+1));
+    bindClothesQuantityButton(plus,itemValue.id,1);
     controls.append(minus,quantityOutput,plus);
     row.append(nameBlock,controls);
     container.appendChild(row);
