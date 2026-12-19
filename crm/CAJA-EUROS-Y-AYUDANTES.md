@@ -86,3 +86,11 @@ Pruebas: `tests/clothing-catalog.sql` comprueba aplicación idempotente, total d
 `supabase-ciclik-euro-catalog-20261219.sql` activa las ocho categorías del segundo cartel a 1, 3, 5, 8, 10, 12, 15 y 20 euros. La tabla de Cicliks permanece independiente a 1, 3, 5, 8, 10, 15, 20 y 25. El catálogo anterior se conserva inactivo; los tickets guardan sus nombres e importes originales. La validación rechaza nuevas ventas con categorías o precios retirados, pero un reintento de una venta anterior confirmada sigue devolviendo su recibo original antes de validar el catálogo actual.
 
 La interfaz conserva la petición pendiente ante fallos de red. Solo descarta la cesta si el servidor responde con un error de validación de categoría/precio que revierte la operación: recarga tarifas y pide revisar el cobro y volver a elegir prendas, sin recalcular el importe silenciosamente. `tests/euro-catalog-20261219.sql` y el caso de tarifas retiradas de `tests/euro-sales-ui.cjs` verifican este comportamiento. Ejemplo actual: dos camisetas (3 € cada una) y una chaqueta (12 €) suman 18 €.
+
+## Correcciones de cantidades y destinatario
+
+Al pulsar +/− en ropa se actualizan las cantidades y el total sin sustituir las filas o los botones: se mantienen el foco y el desplazamiento. La cantidad tiene un indicador de alto contraste y anuncio accesible; las filas seleccionadas se destacan.
+
+Una recarga de permisos para la misma cuenta conserva al miembro identificado como destinatario y las cantidades. Los eventos SIGNED_IN/TOKEN_REFRESHED de una sesión que ya está cargada no reconstruyen el flujo. Cambiar de cuenta o perder permisos borra el destinatario. Se conserva la validación del miembro al confirmar, y la RPC recibe el identificador de ese miembro, nunca el del ayudante por defecto.
+
+`tests/clothing-ui.cjs` comprueba tres pulsaciones seguidas, bajada a cero, foco, posición y desplazamiento a anchuras móvil/escritorio. `tests/clothes-member-session.cjs` reproduce el refresco de sesión y verifica el destinatario de la petición, la limpieza por cambio de cuenta/rol y los eventos de autenticación. Solo datos y RPC simulados: no abona Cicliks a personas reales.

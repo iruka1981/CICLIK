@@ -1,4 +1,4 @@
-const CACHE = "ciclik-shell-v9";
+const CACHE = "ciclik-shell-v10";
 const SCOPE_URL = self.registration.scope;
 const SHELL_KEY = new URL("./", SCOPE_URL).href;
 const PRECACHE = [

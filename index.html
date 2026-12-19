@@ -325,7 +325,9 @@ header .wrap.nav{width:100%;max-width:none;margin:0;padding:0 36px;justify-conte
 .clothesQuantity{display:flex;align-items:center;gap:12px}
 .clothesQuantity button{width:48px;height:48px;border:1px solid var(--olive2);border-radius:8px;background:var(--cream);color:var(--olive);font-size:25px;line-height:1;cursor:pointer}
 .clothesQuantity button:disabled{opacity:.45;cursor:not-allowed}
-.clothesQuantityOutput{min-width:28px;text-align:center;color:var(--olive);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.clothesQuantityOutput{display:inline-grid;place-items:center;min-width:42px;height:42px;border:1px solid var(--olive2);border-radius:8px;text-align:center;color:var(--olive);font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.clothesItemRow.is-selected{background:rgba(79,86,51,.07)}
+.clothesItemRow.is-selected .clothesQuantityOutput{background:var(--olive);color:var(--white)}
 .clothesOperationFooter{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}
 .clothesOperationTotal{color:var(--olive);font-size:17px;font-weight:700}
 .clothesConfirm{min-height:48px;padding:12px 20px;border:0;border-radius:999px;background:var(--olive);color:var(--white);font-size:12px;font-weight:700;letter-spacing:.04em;cursor:pointer}
@@ -3558,6 +3560,8 @@ function llegirMarcQrMembre(){
 }
 
 async function carregarAccesOperador(user){
+  const previousOperatorId=clothesOperationUser?.id;
+  const previousHelperMode=window.ciclikHelperMode;
   const access=document.getElementById("staffAccess");
   const {data,error}=await supabaseClient
     .from("ciclik_users")
@@ -3567,10 +3571,15 @@ async function carregarAccesOperador(user){
   ciclikStaffRole=error?null:data?.role||null;
   window.ciclikHelperMode=ciclikStaffRole==="operator";
   document.getElementById("moneder").dataset.helperMode=String(window.ciclikHelperMode);
-  window.dispatchEvent(new Event('ciclik-helper-mode'));
+  if(previousHelperMode!==window.ciclikHelperMode||previousOperatorId!==user.id)window.dispatchEvent(new Event('ciclik-helper-mode'));
   clothesOperationUser=ciclikStaffRole==="admin"||ciclikStaffRole==="operator"?user:null;
   access.hidden=!clothesOperationUser;
   actualitzarAccesAdministracio(ciclikStaffRole);
+  if(previousOperatorId!==user.id||!clothesOperationUser){
+    clothesTargetUserId=null;identifiedMemberUserId=null;clothesOperationType=null;
+    clothesQuantities.clear();
+    document.getElementById("clothesOperationPanel").hidden=true;
+  }
   if(!clothesOperationUser){
     document.getElementById("clothesOperationPanel").hidden=true;
     return;
@@ -3578,8 +3587,10 @@ async function carregarAccesOperador(user){
   const recipient=document.getElementById("clothesRecipient");
   recipient.replaceChildren();
   const option=document.createElement("option");
-  option.value=user.id;
-  option.textContent=document.documentElement.lang==="es"?"Mi usuario autenticado":"El meu usuari autenticat";
+  option.value=clothesTargetUserId||user.id;
+  option.textContent=clothesTargetUserId
+    ?(document.documentElement.lang==="es"?"Miembro identificado":"Membre identificat")
+    :(document.documentElement.lang==="es"?"Mi usuario autenticado":"El meu usuari autenticat");
   recipient.appendChild(option);
   translateClothesOperation();
 }
@@ -3614,6 +3625,7 @@ function renderClothesItemValues(){
     total+=value*quantity;
     const row=document.createElement("div");
     row.className="clothesItemRow";
+    row.dataset.itemValueId=String(itemValue.id);
     const nameBlock=document.createElement("div");
     nameBlock.className="clothesItemName";
     const name=document.createElement("span");
@@ -3629,29 +3641,54 @@ function renderClothesItemValues(){
     minus.textContent="−";
     minus.setAttribute("aria-label",es?"Reducir cantidad":"Reduir quantitat");
     minus.disabled=quantity===0||clothesOperationBusy;
-    minus.addEventListener("click",()=>setClothesQuantity(itemValue.id,quantity-1));
+    minus.addEventListener("click",()=>setClothesQuantity(itemValue.id,(clothesQuantities.get(itemValue.id)||0)-1));
     const quantityOutput=document.createElement("span");
     quantityOutput.className="clothesQuantityOutput";
+    quantityOutput.setAttribute("role","status");
+    quantityOutput.setAttribute("aria-live","polite");
+    quantityOutput.setAttribute("aria-atomic","true");
     quantityOutput.textContent=String(quantity);
     const plus=document.createElement("button");
     plus.type="button";
     plus.textContent="+";
     plus.setAttribute("aria-label",es?"Aumentar cantidad":"Augmentar quantitat");
     plus.disabled=clothesOperationBusy;
-    plus.addEventListener("click",()=>setClothesQuantity(itemValue.id,quantity+1));
+    plus.addEventListener("click",()=>setClothesQuantity(itemValue.id,(clothesQuantities.get(itemValue.id)||0)+1));
     controls.append(minus,quantityOutput,plus);
     row.append(nameBlock,controls);
     container.appendChild(row);
   });
   document.getElementById("clothesTotal").textContent=new Intl.NumberFormat(es?"es":"ca").format(total);
   document.getElementById("clothesConfirm").disabled=clothesOperationBusy;
+  updateClothesQuantityDisplay();
+}
+
+function updateClothesQuantityDisplay(){
+  let total=0;
+  const es=document.documentElement.lang==="es";
+  clothesItemValues.forEach(item=>{total+=(Number(item.ciclik_value)||0)*(clothesQuantities.get(item.id)||0);});
+  document.querySelectorAll("#clothesItems .clothesItemRow").forEach(row=>{
+    const item=clothesItemValues.find(value=>String(value.id)===row.dataset.itemValueId);
+    if(!item)return;
+    const quantity=clothesQuantities.get(item.id)||0;
+    const output=row.querySelector(".clothesQuantityOutput");
+    if(output.textContent!==String(quantity))output.textContent=String(quantity);
+    output.setAttribute("aria-label",(es?"Cantidad: ":"Quantitat: ")+quantity);
+    row.classList.toggle("is-selected",quantity>0);
+    const buttons=row.querySelectorAll(".clothesQuantity button");
+    buttons[0].disabled=clothesOperationBusy||quantity===0;
+    buttons[1].disabled=clothesOperationBusy;
+  });
+  document.getElementById("clothesTotal").textContent=new Intl.NumberFormat(es?"es":"ca").format(total);
+  document.getElementById("clothesConfirm").disabled=clothesOperationBusy;
 }
 
 function setClothesQuantity(itemValueId,quantity){
-  if(clothesOperationBusy)return;
+  if(clothesOperationBusy||!Number.isFinite(quantity)||!clothesItemValues.some(item=>item.id===itemValueId))return;
   clothesQuantities.set(itemValueId,Math.max(0,Math.floor(quantity)));
   setClothesOperationStatus("");
-  renderClothesItemValues();
+  // Keep the tapped buttons and rows mounted so focus and scroll anchoring stay put.
+  updateClothesQuantityDisplay();
 }
 
 async function carregarValorsRoba(){
@@ -3765,8 +3802,10 @@ async function confirmClothesEntry(){
   }
 }
 
+let ciclikLoadedUserId=null;
 async function cargarUsuarioReal() {
   const { data: { user } } = await supabaseClient.auth.getUser();
+  ciclikLoadedUserId=user?.id||null;
 
   const walletSection = document.getElementById("moneder");
   actualizarAccesoActividades(Boolean(user));
@@ -3829,6 +3868,7 @@ if (loginBtn) {
 cargarUsuarioReal();
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
+  if(session?.user?.id===ciclikLoadedUserId&&["TOKEN_REFRESHED","SIGNED_IN"].includes(event))return;
   if (event === "PASSWORD_RECOVERY") {
     activarRecuperacionPassword();
     return;
