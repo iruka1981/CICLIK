@@ -1,4 +1,4 @@
-const CACHE = "ciclik-shell-v11";
+const CACHE = "ciclik-shell-v13";
 const SCOPE_URL = self.registration.scope;
 const SHELL_KEY = new URL("./", SCOPE_URL).href;
 const PRECACHE = [
@@ -65,6 +65,12 @@ self.addEventListener("fetch", (event) => {
 
   // Supabase/API and any other cross-origin traffic goes straight to the network.
   if (url.origin !== self.location.origin) return;
+
+  // Never replace a recovery page with the cached home page, even offline.
+  if (url.pathname === "/reset-password.html" || url.pathname === "/password-recovery.js") {
+    event.respondWith(fetch(req));
+    return;
+  }
 
   if (req.mode === "navigate" && url.href.startsWith(SCOPE_URL)) {
     // Online navigation must use current role/UI code, rather than a stale shell.

@@ -89,7 +89,7 @@ async function loadUsers(){
 async function sendRecovery(email,button){
  if(!window.confirm("Enviar un correu de recuperació de contrasenya a "+email+"?"))return;
  button.disabled=true;
- try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://ciclik.com/"});if(error)throw error;status("Sol·licitud de recuperació enviada. Comprova que el correu arribi a la persona destinatària.");}
+ try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:"https://www.ciclik.com/reset-password.html"});if(error)throw error;status("Sol·licitud de recuperació enviada. Comprova que el correu arribi a la persona destinatària.");}
  catch(e){status("No s'ha pogut sol·licitar la recuperació: "+e.message,true);}
  finally{button.disabled=false;}
 }
